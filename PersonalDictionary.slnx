@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".env" />
+    <File Path="compose.yaml" />
+  </Folder>
+  <Project Path="ChatParser\ChatParser.csproj" />
+  <Project Path="Shared/Shared.csproj" />
+  <Project Path="TelegramBot\TelegramBot.csproj" />
+</Solution>
