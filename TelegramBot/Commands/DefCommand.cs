@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using Shared.Data.Models;
 using Shared.Services;
 using Telegram.Bot;
@@ -30,12 +31,43 @@ public class DefCommand(DefinitionService definitionService): ICommand
             return;
         }
 
-        var chunks = definition.Chunk(TelegramCharLimit)
-            .Select(c => new string(c));
-
-        foreach (var chunk in chunks)
+        if (definition.Length > TelegramCharLimit)
         {
-            await client.SendMessage(message.Chat, chunk, cancellationToken: cancellationToken);
+            await SendInChunks(client, message, cancellationToken, definition);
+            return;
         }
+        
+        await client.SendMessage(message.Chat, definition, cancellationToken: cancellationToken);
+    }
+    
+    private async Task SendInChunks(
+        ITelegramBotClient client, 
+        Message message, 
+        CancellationToken cancellationToken, 
+        string definition)
+    {
+        var splitted = definition.Split(' ');
+        var builder = new StringBuilder();
+        
+        foreach (var word in splitted)
+        {
+            if (builder.Length + word.Length + 1 > TelegramCharLimit)
+            {
+                await client.SendMessage(message.Chat, builder.ToString(), cancellationToken: cancellationToken);
+                builder.Clear();
+            }
+
+            if (builder.Length > 0)
+            {
+                builder.Append(' ');
+            }
+            
+            builder.Append(word);
+        }
+        
+        if (builder.Length > 0)
+        {
+            await client.SendMessage(message.Chat, builder.ToString(), cancellationToken: cancellationToken);
+        } 
     }
 }
