@@ -10,6 +10,7 @@
       ConnectionStrings__Redis: ${REDIS_CONNECTION_STRING}
       BotConfiguration__BotToken: ${BOT_TOKEN}
       DictionaryUrl: ${DICTIONARY_URL}
+      AdminID: ${ADMIN_ID}
     depends_on:
       postgres:
         condition: service_healthy

@@ -23,6 +23,7 @@ public class PollingService(
             try
             {
                 await botInfo.InitializeAsync(cancellationToken);
+                logger.LogInformation($"I am {botInfo.Username}");
                 await updateReceiver.ReceiveAsync(cancellationToken);
             }
             catch (Exception ex)

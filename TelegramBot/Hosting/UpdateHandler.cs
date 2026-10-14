@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Shared.Data.Enums;
@@ -25,10 +26,14 @@ public class UpdateHandler(
     BotInfo botInfo,
     IHostApplicationLifetime hostApplicationLifetime,
     StatisticsService statisticsService,
-    DefinitionService definitionService)
+    DefinitionService definitionService,
+    IConfiguration configuration)
     : IUpdateHandler
 {
     private readonly IDatabase _redisDb = connectionMultiplexer.GetDatabase();
+    
+    private readonly string _adminId = configuration["AdminID"] ?? 
+                                       throw new InvalidOperationException("AdminID is not set");
     
     private static readonly InlineKeyboardMarkup QuizResultMarkup = new InlineKeyboardMarkup()
         .AddNewRow()
@@ -281,7 +286,7 @@ public class UpdateHandler(
         }
     }
 
-    public Task HandleErrorAsync(
+    public async Task HandleErrorAsync(
         ITelegramBotClient _, 
         Exception exception, 
         HandleErrorSource source,
@@ -298,9 +303,20 @@ public class UpdateHandler(
             default:
             {
                 logger.LogError(exception, "Unhandled exception. Source: {Source}", source);
+                try
+                {
+                    await client.SendMessage(
+                        _adminId,
+                        "Unhandled exception: \n" + exception.Message,
+                        cancellationToken:
+                        cancellationToken);
+                }
+                catch (Exception exc)
+                {
+                    logger.LogError(exc, "Alerting exception:");
+                }
                 break;
             }
         }
-        return Task.CompletedTask;
     }
 }
