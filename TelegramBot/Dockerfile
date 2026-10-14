@@ -1,8 +1,9 @@
 ﻿FROM mcr.microsoft.com/dotnet/runtime:10.0-noble AS base
 RUN apt-get update && \
-    apt-get install -y curl ffmpeg nodejs && \
+    apt-get install -y curl ffmpeg && \
     curl -L https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp && \
-    chmod +x /usr/local/bin/yt-dlp
+    chmod +x /usr/local/bin/yt-dlp && \
+    curl -fsSL https://deno.land/install.sh | sh
 USER $APP_UID
 WORKDIR /app
 

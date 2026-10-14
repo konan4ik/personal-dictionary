@@ -40,7 +40,6 @@ public class YoutubeAudioService
             ArgumentList =
             {
                 "-x", 
-                "--js-runtimes", "node",
                 "--audio-format", "mp3",
                 url, 
                 "-o", $"{outputDirectory}/%(title)s.%(ext)s",
