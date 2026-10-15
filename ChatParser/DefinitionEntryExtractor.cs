@@ -6,7 +6,7 @@ namespace ChatParser;
 
 public static class MessageDefinitionExtractor
 {
-    private static readonly FormattingService FormattingService = new FormattingService();
+    private static readonly FormattingService FormattingService = new();
     public static List<MessageDefinition> ExtractEntries(List<ChatHistoryRetriever.ChatMessage> messages)
     {
         return messages
