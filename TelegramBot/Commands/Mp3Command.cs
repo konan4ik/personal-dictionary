@@ -11,6 +11,8 @@ public class Mp3Command(YoutubeAudioService youtubeAudioService): ICommand
 {
     private static readonly SemaphoreSlim AudioSemaphore = new(5);
     
+    private const long MaxSizeInBytes = 1024 * 1024 * 45;
+    
     public async Task ExecuteAsync(
         ITelegramBotClient client, 
         string args, 
@@ -46,8 +48,20 @@ public class Mp3Command(YoutubeAudioService youtubeAudioService): ICommand
             await foreach (var audioInfo in audioFiles)
             {
                 await using var file = File.OpenRead(audioInfo.FilePath);
+
+                if (file.Length > MaxSizeInBytes)
+                {
+                    await client.SendMessage(
+                        message.Chat,
+                        "Размер файла слишком большой",
+                        cancellationToken: cancellationToken
+                    );
+                    
+                    continue;
+                }
+                
                 await using var thumbnail = File.OpenRead(audioInfo.ThumbnailPath);
-    
+                
                 await client.SendAudio(
                     message.Chat, 
                     audio: file, 
