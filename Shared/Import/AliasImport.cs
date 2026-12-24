@@ -2,7 +2,6 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Shared.Data;
-using Shared.Data.Models;
 
 namespace Shared.Import;
 

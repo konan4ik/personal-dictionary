@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text;
-using Shared.Data.Models;
 using Shared.Services;
 using Telegram.Bot;
 using Telegram.Bot.Types;

@@ -40,8 +40,6 @@ public static class MessageDefinitionExtractor
                 Word = word,
                 Definition = definition,
                 RecordedAt = message.Date,
-                SenderId =  message.SenderId,
-                Username =  message.Username
             };
         }
     }
