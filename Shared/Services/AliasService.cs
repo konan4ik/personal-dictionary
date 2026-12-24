@@ -6,66 +6,50 @@ using Shared.DTOs;
 
 namespace Shared.Services;
 
-public class AliasService
+public class AliasService(AppDbContext context)
 {
-    private readonly List<string> _words;
-    private readonly int _wordCount;
-    private readonly AppDbContext _context;
+    private static int _wordCount = -1;
+    private static readonly SemaphoreSlim Semaphore = new(1, 1);
 
-    public AliasService(AppDbContext context)
+    private async Task<int> GetWordCounter(CancellationToken cancellationToken)
     {
-        _context = context;
-        _words = context.AliasWords.Select(x => x.Word).ToList();
-        _wordCount = _words.Count;
-    }
-
-    private string GetRandomWord()
-    {
-        var num = Random.Shared.Next(0, _wordCount);
-        return _words[num];
-    }
-
-    public string GetPuzzle()
-    {
-        var word = GetRandomWord();
-        var expandedWord = word.PadRight(20, '.');
-        return expandedWord;
-    }
-    
-    public async Task ImportDefinitionList(
-        long telegramId, 
-        string username,
-        List<MessageDefinition> defs,
-        CancellationToken cancellationToken)
-    {
-        if (defs.Count == 0)
-            return;
+        if (_wordCount >= 0)
+            return _wordCount;
         
-        var user = await _context
-            .BotUsers
-            .FirstOrDefaultAsync(
-                x => x.TelegramId == telegramId, 
-                cancellationToken: cancellationToken);
-
-        if (user == null)
+        await Semaphore.WaitAsync(cancellationToken);
+        try
         {
-            user = new BotUser { TelegramId = telegramId, Username = username };
-            _context.BotUsers.Add(user);
+            if (_wordCount < 0)
+                _wordCount = await context.AliasWords.CountAsync(cancellationToken);
+            
+            return _wordCount;
         }
-        
-        var now = DateTime.UtcNow;
-
-        var entities = defs.Select(msgDef => new WordDefinition
+        finally
         {
-            Word = msgDef.Word,
-            Definition = msgDef.Definition,
-            User = user,
-            LastQuizResult = QuizResult.NotAsked,
-            RecordedAt = msgDef.RecordedAt,
-            NextQuizAt = now
-        });
-        
-        _context.WordDefinitions.AddRange(entities);
-        await _context.SaveChangesAsync(cancellationToken);
+            Semaphore.Release();
+        }
+    }
+
+    private async Task<string?> GetRandomWord(CancellationToken cancellationToken)
+    {
+        var count = await GetWordCounter(cancellationToken);
+        if (count <= 0)
+            return null;
+
+        var num = Random.Shared.Next(0, count);
+        return await context
+            .AliasWords
+            .AsNoTracking()
+            .OrderBy(x => x.Id)
+            .Skip(num)
+            .Select(x => x.Word)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<string?> GetPuzzle(CancellationToken cancellationToken)
+    {
+        var word = await GetRandomWord(cancellationToken);
+        var expandedWord = word?.PadRight(20, '.');
+        return expandedWord;
     }
 }

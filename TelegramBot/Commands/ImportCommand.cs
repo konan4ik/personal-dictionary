@@ -11,7 +11,7 @@ using TelegramBot.Attributes;
 namespace TelegramBot.Commands;
 
 [CommandName("/import")]
-public class ImportCommand(AliasService aliasService, ILogger<ImportCommand> logger): ICommand
+public class ImportCommand(DefinitionService definitionService, ILogger<ImportCommand> logger): ICommand
 {
     private const long MaxFileSizeInBytes = 8 * 1024 * 1024;
     
@@ -92,7 +92,7 @@ public class ImportCommand(AliasService aliasService, ILogger<ImportCommand> log
 
         try
         {
-            await aliasService.ImportDefinitionList(
+            await definitionService.ImportDefinitionList(
                 message.From.Id,
                 message.From.Username,
                 msgDefs,

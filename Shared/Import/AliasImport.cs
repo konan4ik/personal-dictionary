@@ -17,16 +17,17 @@ public class AliasImport
         var words = lines
             .Select(l => l.Trim().ToLower())
             .Where(w => w.Length is > 0 and <= 50)
+            .Distinct()
             .ToArray();
+        
+        if (words.Length == 0)
+            return;
         
         const int batchSize = 500;
         foreach (var batch in words.Chunk(batchSize))
         {
             var parameters = new List<NpgsqlParameter>();
             var values = new StringBuilder();
-            
-            if (words.Length == 0)
-                return;
             
             for (var i = 0; i < batch.Length; i++)
             {
