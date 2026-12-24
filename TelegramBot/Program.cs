@@ -82,7 +82,7 @@ await db.Database.MigrateAsync(stoppingToken);
 
 await AliasImport.ImportWordsAsync(
     scope.ServiceProvider.GetRequiredService<AppDbContext>(),
-    Path.Combine(AppContext.BaseDirectory, "Data", "Alias", "words.txt"), 
+    Path.Combine(AppContext.BaseDirectory, "SeedData", "Alias", "words.txt"), 
     stoppingToken);
 
 await host.RunAsync();
