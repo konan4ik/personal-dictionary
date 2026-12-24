@@ -47,19 +47,20 @@ public class Mp3Command(YoutubeAudioService youtubeAudioService): ICommand
                 cancellationToken);
             await foreach (var audioInfo in audioFiles)
             {
-                await using var file = File.OpenRead(audioInfo.FilePath);
-
-                if (file.Length > MaxSizeInBytes)
+                var fileInfo = new FileInfo(audioInfo.FilePath);
+                
+                if (fileInfo.Length > MaxSizeInBytes)
                 {
                     await client.SendMessage(
                         message.Chat,
-                        "Размер файла слишком большой",
+                        $"Размер файла {fileInfo.Name} слишком большой",
                         cancellationToken: cancellationToken
                     );
                     
                     continue;
                 }
                 
+                await using var file = File.OpenRead(audioInfo.FilePath);
                 await using var thumbnail = File.OpenRead(audioInfo.ThumbnailPath);
                 
                 await client.SendAudio(
