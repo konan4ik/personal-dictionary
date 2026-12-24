@@ -34,8 +34,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 {
-    var connectionString = builder.Configuration.GetConnectionString("RedisDB");
-    return ConnectionMultiplexer.Connect(connectionString ?? "localhost:6379,abortConnect=false");
+    var connectionString = builder.Configuration.GetConnectionString("Redis");
+    return ConnectionMultiplexer.Connect(connectionString 
+       ?? throw new InvalidOperationException("Could not connect to Redis DB"));
 });
 
 builder.Services.AddScoped<StatisticsService>();
