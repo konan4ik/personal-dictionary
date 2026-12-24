@@ -20,10 +20,15 @@ public class QuizCommand(QuizService quizService, IConnectionMultiplexer connect
     
     public async Task ExecuteAsync(ITelegramBotClient client, string args, Message message, CancellationToken cancellationToken)
     {
-        var wordDefinition = await quizService.GetRandomEntry(message.From!.Id, message.From.Username!);
+        var wordDefinition = await quizService
+            .GetRandomEntry(message.From!.Id, message.From.Username!, cancellationToken);
+        
         if (wordDefinition == null)
         {
-            await client.SendMessage(message.Chat.Id, "У вас нет добавленных слов", cancellationToken: cancellationToken);
+            await client.SendMessage(
+                message.Chat.Id,
+                "У вас нет добавленных слов",
+                cancellationToken: cancellationToken);
             return;
         }
     
@@ -35,6 +40,9 @@ public class QuizCommand(QuizService quizService, IConnectionMultiplexer connect
     
         var jsonString = JsonSerializer.Serialize(wordDefinition);
         
-        await _redisDb.StringSetAsync($"message:{sentMessage.Id}", jsonString, TimeSpan.FromHours(2));
+        await _redisDb.StringSetAsync(
+            $"message:{sentMessage.Id}", 
+            jsonString, 
+            TimeSpan.FromHours(2));
     }
 }
