@@ -1,17 +1,24 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.Configuration;
 using Shared.DTOs;
 
 namespace Shared.Services;
 
-public class YoutubeAudioService
+public class YoutubeAudioService(IConfiguration configuration)
 {
+    private readonly string _ytCookiesPath 
+        = configuration["YtCookiesPath"] 
+          ?? throw new InvalidOperationException("Env var YtCookiesPath not set");
+
+    private const long MaxVideoDurInSeconds = 60 * 55;
+    
     public async IAsyncEnumerable<AudioData> ExtractAudio(
         string url, 
         string outputDirectory, 
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        using var process = CreateYtDlpProcess(url, outputDirectory);
+        using var process = CreateYtDlpDownloadProcess(url, outputDirectory);
             
         process.Start();
         
@@ -31,8 +38,8 @@ public class YoutubeAudioService
         if (process.ExitCode != 0)
             throw new InvalidOperationException($"Yt-dlp exited with code {process.ExitCode}: {error}");
     }
-
-    private Process CreateYtDlpProcess(string url, string outputDirectory)
+    
+    private Process CreateYtDlpDownloadProcess(string url, string outputDirectory)
     {
         var processInfo = new ProcessStartInfo
         {
@@ -47,7 +54,9 @@ public class YoutubeAudioService
                 "--write-thumbnail",
                 "--embed-metadata",
                 "--embed-thumbnail",
-                "--convert-thumbnails", "jpg"
+                "--convert-thumbnails", "jpg",
+                "--cookies", _ytCookiesPath,
+                "--match-filter", $"duration <? {MaxVideoDurInSeconds}",
             },  
             UseShellExecute = false,
             RedirectStandardOutput = true,
