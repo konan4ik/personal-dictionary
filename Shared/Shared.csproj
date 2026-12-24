@@ -20,4 +20,10 @@
       <PackageReference Include="StackExchange.Redis" Version="3.0.17" />
     </ItemGroup>
 
+    <ItemGroup>
+      <None Update="Data\Alias\words.txt">
+        <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+      </None>
+    </ItemGroup>
+
 </Project>

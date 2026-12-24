@@ -1,7 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.EntityFrameworkCore;
 
 namespace Shared.Data.Models;
 
+[Index(nameof(Word), IsUnique = true)]
 public class AliasWord
 {
     [Key]

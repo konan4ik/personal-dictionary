@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Shared.Data;
+using Shared.Import;
 using Shared.Services;
 using StackExchange.Redis;
 using Telegram.Bot;
@@ -73,7 +74,15 @@ builder.Services.AddSingleton(new CommandInfo(commandTypes));
 using var host = builder.Build();
 
 using var scope = host.Services.CreateScope();
+var lifetime = scope.ServiceProvider.GetRequiredService<IHostApplicationLifetime>();
+var stoppingToken = lifetime.ApplicationStopping;
+
 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-await db.Database.MigrateAsync();
+await db.Database.MigrateAsync(stoppingToken);
+
+await AliasImport.ImportWordsAsync(
+    scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+    Path.Combine(AppContext.BaseDirectory, "Data", "Alias", "words.txt"), 
+    stoppingToken);
 
 await host.RunAsync();

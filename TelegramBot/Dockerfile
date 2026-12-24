@@ -17,7 +17,7 @@ WORKDIR /src
 COPY ["TelegramBot/TelegramBot.csproj", "TelegramBot/"]
 COPY ["Shared/Shared.csproj", "Shared/"]
 RUN dotnet restore "TelegramBot/TelegramBot.csproj"
-COPY . .
+COPY . /src
 WORKDIR "/src/TelegramBot"
 RUN dotnet build "./TelegramBot.csproj" -c $BUILD_CONFIGURATION -o /app/build
 
