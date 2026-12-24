@@ -55,7 +55,6 @@ public class UpdateHandler(
     
     public async Task HandleUpdateAsync(ITelegramBotClient _, Update update, CancellationToken cancellationToken)
     { 
-        cancellationToken.ThrowIfCancellationRequested();
         await (update switch
         {
             { Message: { } message } => OnMessage(message, cancellationToken),
@@ -67,12 +66,30 @@ public class UpdateHandler(
     
     private async Task OnMessage(Message message, CancellationToken cancellationToken)
     {
-        if (message.Text is not { } text)
-            logger.LogInformation("Received {type}", message.Type);
-        else if (text.StartsWith('/'))
+        await (message switch
+        {
+            { Text: { } textMsg } => OnTextMessage(message, textMsg, cancellationToken),
+            { Document: not null } => OnDocument(message, cancellationToken),
+            _ => UnknownMessageType(message)
+        });
+    }
+
+    private async Task OnTextMessage(Message message, string text, CancellationToken cancellationToken)
+    {
+        if (text.StartsWith('/'))
             await OnCommand(message, text, cancellationToken);
         else
             await OnKeyWord(message, text, cancellationToken);
+    }
+    
+    private async Task OnDocument(Message message, CancellationToken cancellationToken)
+    {
+        var caption = message.Caption;
+        if (caption is null)
+            return;
+        
+        if (caption.StartsWith('/'))
+            await OnCommand(message, caption, cancellationToken);
     }
     
     private async Task OnKeyWord(Message message, string text, CancellationToken cancellationToken)
@@ -123,6 +140,12 @@ public class UpdateHandler(
     private Task UnknownHandlerAsync(Update update)
     {
         logger.LogInformation("Unknown update type: {UpdateType}", update.Type);
+        return Task.CompletedTask;
+    }
+    
+    private Task UnknownMessageType(Message message)
+    {
+        logger.LogInformation("Unknown message type: {MessageType}", message.Type);
         return Task.CompletedTask;
     }
     
