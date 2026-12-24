@@ -11,12 +11,15 @@
       BotConfiguration__BotToken: ${BOT_TOKEN}
       DictionaryUrl: ${DICTIONARY_URL}
       AdminID: ${ADMIN_ID}
+      YtCookiesPath: /data/cookies.txt
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    restart: unless-stopped
+    restart: unless-stopped 
+    volumes:
+      - ./cookies.txt:/data/cookies.txt
     
   redis:
     image: redis:7-alpine
