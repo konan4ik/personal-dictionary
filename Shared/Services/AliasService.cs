@@ -37,8 +37,7 @@ public class AliasService(AppDbContext context)
             return null;
 
         var num = Random.Shared.Next(0, count);
-        return await context
-            .AliasWords
+        return await context.AliasWords
             .AsNoTracking()
             .OrderBy(x => x.Id)
             .Skip(num)
