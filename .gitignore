@@ -18,6 +18,5 @@ bin/
 obj/
 .idea/
 *.DotSettings.user
-Migrations/
 .env
 appsettings.Development.json
