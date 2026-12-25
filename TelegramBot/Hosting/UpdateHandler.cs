@@ -497,6 +497,7 @@ public class UpdateHandler(
         }
 
         var sb = new StringBuilder();
+        var now = DateTime.UtcNow;
         
         sb.AppendLine($"Всего слов: {total}, стр. {page}/{lastPage}");
         sb.AppendLine();
@@ -505,9 +506,13 @@ public class UpdateHandler(
 
         foreach (var item in defPage.Items)
         {
-            var nextQuizAt = item.NextQuizAt < DateTime.UtcNow ? "Доступен" : item.NextQuizAt.ToString("dd-MM-yyyy");
+            var word = NormalizeCell(item.Word);
             var recordedAt = item.RecordedAt.ToString("dd-MM-yyyy");
-            sb.AppendLine($"| {item.Word} | {recordedAt} | {item.LastQuizResult.ToLabel()} | {nextQuizAt} |");
+            var lastResult = NormalizeCell(item.LastQuizResult.ToLabel());
+            var nextQuizAt = item.NextQuizAt <= now
+                ? "Доступен"
+                : item.NextQuizAt.ToString("dd-MM-yyyy");
+            sb.AppendLine($"| {word} | {recordedAt} | {lastResult} | {nextQuizAt} |");
         }
 
         var input = new InputRichMessage
@@ -517,6 +522,15 @@ public class UpdateHandler(
         
         return (input, markup);
     }
+    
+    private static string NormalizeCell(string? value) =>
+        string.IsNullOrWhiteSpace(value)
+            ? "—"
+            : value
+                .Replace("\r", " ")
+                .Replace("\n", " ")
+                .Replace("|", "\\|")
+                .Trim();
     
     private async Task AnswerListEditQuery(
         Message message, 
