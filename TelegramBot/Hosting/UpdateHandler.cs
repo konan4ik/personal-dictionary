@@ -287,6 +287,9 @@ public class UpdateHandler(
         }
 
         var sb = new StringBuilder();
+        
+        sb.AppendLine($"Всего слов: {total}, стр. {page}/{lastPage}");
+        sb.AppendLine();
         sb.AppendLine("| Слово | Записано | Последний результат | Следующий квиз |");
         sb.AppendLine("| :---: | :---: | :---: | :---: |");
 
