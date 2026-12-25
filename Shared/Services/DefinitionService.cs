@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Shared.Data;
-using Shared.DTOs;
 using Shared.DTOs.ChatParsing;
 using Shared.DTOs.Definitions;
 using Shared.Entities;
@@ -10,7 +9,7 @@ namespace Shared.Services;
 
 public class DefinitionService(AppDbContext context)
 {
-    public async Task<WordInfoPage> GetDefinitionsAsync(
+    public async Task<WordDefinitionInfoPage> GetDefinitionsAsync(
         long telegramId, 
         string? username,
         int size = 20,
@@ -50,7 +49,40 @@ public class DefinitionService(AppDbContext context)
             )
             .ToListAsync(cancellationToken);
         
-        return new WordInfoPage(wordDefs, total, page, size);
+        return new WordDefinitionInfoPage(wordDefs, total, page, size);
+    }
+
+    public async Task AddDefinitionAsync(
+        long telegramId, 
+        WordDefinitionInput wordDefinitionInput, 
+        CancellationToken cancellationToken)
+    {
+        var user = await context.BotUsers
+            .FirstOrDefaultAsync(x => x.TelegramId == telegramId, cancellationToken);
+
+        if (user == null)
+        {
+            user = new BotUser()
+            {
+                TelegramId = telegramId
+            };
+            
+            context.BotUsers.Add(user);
+        }
+
+        var now = DateTime.UtcNow;
+        context.WordDefinitions.Add(new WordDefinition
+            {
+                Word = wordDefinitionInput.Word,
+                Definition = wordDefinitionInput.Definition,
+                LastQuizResult = QuizResult.NotAsked,
+                NextQuizAt = now,
+                RecordedAt = now,
+                User = user
+            }
+        );
+        
+        await context.SaveChangesAsync(cancellationToken);
     }
     
     public async Task ImportDefinitionList(

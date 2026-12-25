@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Shared.Data;
-using Shared.DTOs;
 
 namespace Shared.Services;
 

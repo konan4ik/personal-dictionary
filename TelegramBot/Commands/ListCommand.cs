@@ -5,7 +5,6 @@ using Telegram.Bot.Types;
 using Telegram.Bot.Types.ReplyMarkups;
 using TelegramBot.Abstraction;
 using TelegramBot.Attributes;
-using TelegramBot.Constants;
 using TelegramBot.Extensions;
 
 namespace TelegramBot.Commands;

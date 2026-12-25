@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Shared.DTOs;
 using Shared.DTOs.Youtube;
 using Shared.Services;
 using Telegram.Bot;

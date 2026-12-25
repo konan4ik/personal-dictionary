@@ -1,12 +1,15 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Shared.DTOs.Definitions;
 using Shared.Services;
 using StackExchange.Redis;
 using Telegram.Bot;
 using Telegram.Bot.Types;
+using Telegram.Bot.Types.ReplyMarkups;
 using TelegramBot.Abstraction;
 using TelegramBot.Attributes;
+using TelegramBot.Constants;
 
 namespace TelegramBot.Commands;
 
@@ -19,13 +22,35 @@ public class DefCommand(
 
     private readonly IDatabase _redisDb = connectionMultiplexer.GetDatabase();
     
-    public async Task ExecuteAsync(ITelegramBotClient client, string args, Message message, CancellationToken cancellationToken)
+    public async Task ExecuteAsync(
+        ITelegramBotClient client, 
+        string args, 
+        Message message, 
+        CancellationToken cancellationToken)
     {
-        string definition;
+        if (message.From is null)
+        {
+            await client.SendMessage(
+                message.Chat,
+                "Не удалось получить ваш айди",
+                cancellationToken: cancellationToken);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(args))
+        {
+            await client.SendMessage(
+                message.Chat,
+                "Введите слово",
+                cancellationToken: cancellationToken);
+            return;
+        }
+        
+        WordDefinitionInput wordDefinitionInput;
         
         try
         {
-            definition = await dictionaryService.GetWordDefinition(args, cancellationToken);
+            wordDefinitionInput = await dictionaryService.GetWordDefinition(args, cancellationToken);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
@@ -36,41 +61,70 @@ public class DefCommand(
             return;
         }
 
-        if (definition.Length > TelegramCharLimit)
+        var text = wordDefinitionInput.ToString();
+        
+        var markup = new InlineKeyboardMarkup()
+            .AddButton("Сохранить в словарь", CallbackData.DefNewWord);
+
+        Message? sentMessage;
+        if (text.Length > TelegramCharLimit)
         {
-            await SendInChunks(client, message, definition,  cancellationToken);
-            return;
+            sentMessage = await SendInChunks(client, message, text, markup, cancellationToken);
+        }
+        else
+        {
+            sentMessage = await client.SendMessage(
+                message.Chat, 
+                text, 
+                replyMarkup: markup, 
+                cancellationToken: cancellationToken);
         }
         
-        var sentMessage = await client.SendMessage(message.Chat, definition, cancellationToken: cancellationToken);
+        if (sentMessage == null)
+            return;
         
-        var parts = definition.Split(" - ", 2);
-        var word = parts[0];
-        var def = parts[1];
-        
-        var jsonString = JsonSerializer.Serialize(definition);
+        var jsonString = JsonSerializer.Serialize(wordDefinitionInput);
         
         await _redisDb.StringSetAsync(
-            $"def:{sentMessage.Id}:{sentMessage.Chat}", 
+            $"def:{message.From.Id}:{sentMessage.Id}:{message.Chat.Id}", 
             jsonString, 
             TimeSpan.FromHours(12));
     }
     
-    private static async Task SendInChunks(
+    private static async Task<Message?> SendInChunks(
         ITelegramBotClient client, 
         Message message, 
-        string definition,
+        string text,
+        InlineKeyboardMarkup markup,
         CancellationToken cancellationToken)
     {
-        var splitted = definition.Split(' ');
+        var parts = text.Split(' ');
         var builder = new StringBuilder();
-        
-        foreach (var word in splitted)
+
+        var messageCounter = 0;
+        Message? firstMessage = null;
+        foreach (var word in parts)
         {
             if (builder.Length + word.Length + 1 > TelegramCharLimit)
             {
-                await client.SendMessage(message.Chat, builder.ToString(), cancellationToken: cancellationToken);
+                if (messageCounter == 0)
+                {
+                    firstMessage = await client.SendMessage(
+                        message.Chat, 
+                        builder.ToString(), 
+                        replyMarkup: markup,
+                        cancellationToken: cancellationToken);
+                }
+                else
+                {
+                    await client.SendMessage(
+                        message.Chat, 
+                        builder.ToString(), 
+                        cancellationToken: cancellationToken);
+                }
+                
                 builder.Clear();
+                messageCounter++;
             }
 
             if (builder.Length > 0)
@@ -85,5 +139,7 @@ public class DefCommand(
         {
             await client.SendMessage(message.Chat, builder.ToString(), cancellationToken: cancellationToken);
         } 
+        
+        return firstMessage;
     }
 }

@@ -4,7 +4,6 @@ using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Shared.DTOs;
 using Shared.DTOs.Definitions;
 using Shared.Enums;
 using Shared.Services;
@@ -166,7 +165,7 @@ public class UpdateHandler(
                 var queryResult = new InlineQueryResultArticle(
                     "1", 
                     "Определение", 
-                    new InputTextMessageContent(definition));
+                    new InputTextMessageContent(definition.ToString()));
                 await client.AnswerInlineQuery(inlineQuery.Id, [queryResult], cacheTime: 0, isPersonal: true, cancellationToken: cancellationToken);
             }
             catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
@@ -200,17 +199,18 @@ public class UpdateHandler(
 
         await (data switch
         {
-            CallbackData.Quiz => EditQuizMessage(message, callbackQuery.Id, cancellationToken),
-            CallbackData.QuizBad => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Bad, cancellationToken),    
-            CallbackData.QuizOkay => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Okay, cancellationToken),
-            CallbackData.QuizGood => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Good, cancellationToken),
-            CallbackData.QuizLearned => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Learned, cancellationToken),
+            CallbackData.Quiz => EditQuizMessage(message, callbackQuery, cancellationToken),
+            CallbackData.QuizBad => AnswerQuizResultQuery(message, callbackQuery, QuizResult.Bad, cancellationToken),    
+            CallbackData.QuizOkay => AnswerQuizResultQuery(message, callbackQuery, QuizResult.Okay, cancellationToken),
+            CallbackData.QuizGood => AnswerQuizResultQuery(message, callbackQuery, QuizResult.Good, cancellationToken),
+            CallbackData.QuizLearned => AnswerQuizResultQuery(message, callbackQuery, QuizResult.Learned, cancellationToken),
+            CallbackData.DefNewWord => AnswerDefQuery(message, callbackQuery, cancellationToken),
             _ when TryParseListQuery(data, out var userId, out var page, out var pageSize) 
                 => AnswerListQuery(message, callbackQuery, userId, page, pageSize, cancellationToken),
             _ => Task.CompletedTask 
         });
     }
-
+    
     private static bool TryParseListQuery(string? data, out long userId, out int page, out int pageSize)
     {
         page = 0;
@@ -229,7 +229,60 @@ public class UpdateHandler(
                && pageSize > 0;
     }
     
-    private async Task AnswerListQuery(Message message, 
+    private async Task AnswerDefQuery(
+        Message message, 
+        CallbackQuery callbackQuery,
+        CancellationToken cancellationToken)
+    {
+        var userId = callbackQuery.From.Id; 
+        var redisKey = $"def:{userId}:{message.Id}:{message.Chat.Id}";
+        
+        var entry = await _redisDb.StringGetAsync(redisKey);
+        
+        if (entry.IsNullOrEmpty)
+        {
+            await client.AnswerCallbackQuery(
+                callbackQueryId: callbackQuery.Id,
+                text: "Время истекло!", 
+                showAlert: true,             
+                cancellationToken: cancellationToken
+            );
+            return;
+        }
+        
+        var wordDefInput = JsonSerializer.Deserialize<WordDefinitionInput>(entry.ToString());
+        
+        if (wordDefInput is null)
+        {
+            await client.AnswerCallbackQuery(
+                callbackQueryId: callbackQuery.Id,
+                text: "Произошла ошибка", 
+                showAlert: true,             
+                cancellationToken: cancellationToken
+            );
+            return;
+        }
+        
+        await definitionService.AddDefinitionAsync(userId, wordDefInput, cancellationToken);
+        
+        await _redisDb.KeyDeleteAsync(redisKey);
+            
+        await client.EditMessageReplyMarkup(
+            message.Chat, 
+            message.Id, 
+            replyMarkup: null, 
+            cancellationToken: cancellationToken);
+        
+        await client.AnswerCallbackQuery(
+            callbackQueryId: callbackQuery.Id,
+            text: "Слово сохранено", 
+            showAlert: false,             
+            cancellationToken: cancellationToken
+        );
+    }
+    
+    private async Task AnswerListQuery(
+        Message message, 
         CallbackQuery callbackQuery,
         long userId,
         int page,
@@ -313,17 +366,34 @@ public class UpdateHandler(
             cancellationToken: cancellationToken);
     }
     
-    private async Task AnswerQuizResultQuery(Message message, 
-        string queryId,
+    private async Task AnswerQuizResultQuery(
+        Message message, 
+        CallbackQuery callbackQuery,
         QuizResult quizResult,
         CancellationToken cancellationToken)
     {
-        var entry = await _redisDb.StringGetAsync($"quiz:{message.Id}:{message.Chat}");
+        var userId = callbackQuery.From.Id;
+        var redisKey = $"quiz:{userId}:{message.Id}:{message.Chat.Id}";
+        var entry = await _redisDb.StringGetAsync(redisKey);
+        
         if (entry.IsNullOrEmpty)
         {
             await client.AnswerCallbackQuery(
-                callbackQueryId: queryId,
+                callbackQueryId: callbackQuery.Id,
                 text: "Время истекло!", 
+                showAlert: false,             
+                cancellationToken: cancellationToken
+            );
+            return;
+        }
+
+        var wordDef = JsonSerializer.Deserialize<WordDefinitionRecord>(entry.ToString());
+
+        if (wordDef is null)
+        {
+            await client.AnswerCallbackQuery(
+                callbackQueryId: callbackQuery.Id,
+                text: "Произошла ошибка", 
                 showAlert: false,             
                 cancellationToken: cancellationToken
             );
@@ -331,10 +401,12 @@ public class UpdateHandler(
         }
         
         await statisticsService.SaveQuizResult(
-            JsonSerializer.Deserialize<WordDefinitionRecord>(entry.ToString())!,
+            wordDef,
             quizResult,
             cancellationToken);
         
+        await _redisDb.KeyDeleteAsync(redisKey);
+            
         await client.EditMessageReplyMarkup(
             message.Chat, 
             message.Id, 
@@ -342,7 +414,7 @@ public class UpdateHandler(
             cancellationToken: cancellationToken);
         
         await client.AnswerCallbackQuery(
-            callbackQueryId: queryId,
+            callbackQueryId: callbackQuery.Id,
             text: "Ответ записан", 
             showAlert: false,             
             cancellationToken: cancellationToken
@@ -364,14 +436,19 @@ public class UpdateHandler(
         });
     }
     
-    private async Task EditQuizMessage(Message message, string queryId, CancellationToken cancellationToken)
+    private async Task EditQuizMessage(
+        Message message, 
+        CallbackQuery callbackQuery, 
+        CancellationToken cancellationToken)
     {
-        var entry = await _redisDb.StringGetAsync($"quiz:{message.Id}:{message.Chat}");
+        var userId = callbackQuery.From.Id;
+        var redisKey = $"quiz:{userId}:{message.Id}:{message.Chat.Id}";
+        var entry = await _redisDb.StringGetAsync(redisKey);
         
         if (entry.IsNullOrEmpty)
         {
             await client.AnswerCallbackQuery(
-                callbackQueryId: queryId,
+                callbackQueryId: callbackQuery.Id,
                 text: "Время истекло!", 
                 showAlert: false,             
                 cancellationToken: cancellationToken
@@ -380,11 +457,22 @@ public class UpdateHandler(
         }
         
         var wordDef = JsonSerializer.Deserialize<WordDefinitionRecord>(entry.ToString());
+
+        if (wordDef is null)
+        {
+            await client.AnswerCallbackQuery(
+                callbackQueryId: callbackQuery.Id,
+                text: "Произошла ошибка", 
+                showAlert: false,             
+                cancellationToken: cancellationToken
+            );
+            return;
+        }
         
         await client.EditMessageText(
             message.Chat, 
             message.Id, 
-            text: wordDef!.ToString(), 
+            text: wordDef.ToString(), 
             replyMarkup: QuizResultMarkup, 
             cancellationToken: cancellationToken);
     }

@@ -1,6 +1,6 @@
 namespace Shared.DTOs.Definitions;
 
-public record WordInfoPage
+public record WordDefinitionInfoPage
 (
     IReadOnlyList<WordDefinitionInfo> Items,
     int TotalCount,

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Configuration;
-using Shared.DTOs;
 using Shared.DTOs.Youtube;
 
 namespace Shared.Services;

@@ -1,8 +1,6 @@
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
-using Shared.Data;
-using Shared.DTOs;
+using Shared.DTOs.Definitions;
 using Shared.DTOs.Dictionary;
 
 namespace Shared.Services;
@@ -28,9 +26,11 @@ public class DictionaryService(HttpClient httpClient, IConfiguration configurati
         return def ?? throw new JsonException("JSON Deserialization returned null");
     }
     
-    public async Task<string> GetWordDefinition(string word, CancellationToken cancellationToken)
+    public async Task<WordDefinitionInput> GetWordDefinition(string word, CancellationToken cancellationToken)
     {
         var def = await GetDefinition(word, cancellationToken);
-        return def.ToString();
+        var parts = def.ToString().Split(" - ", 2);
+        
+        return new WordDefinitionInput(parts[0], parts[1]);
     }
 }
