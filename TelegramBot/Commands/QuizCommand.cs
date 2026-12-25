@@ -18,10 +18,23 @@ public class QuizCommand(QuizService quizService, IConnectionMultiplexer connect
     private static readonly InlineKeyboardMarkup QuizMarkup = new InlineKeyboardMarkup()
         .AddButton("Показать ответ", CallbackData.Quiz);
     
-    public async Task ExecuteAsync(ITelegramBotClient client, string args, Message message, CancellationToken cancellationToken)
+    public async Task ExecuteAsync(
+        ITelegramBotClient client, 
+        string args, 
+        Message message, 
+        CancellationToken cancellationToken)
     {
+        if (message.From is null)
+        {
+            await client.SendMessage(
+                message.Chat,
+                "Не удалось получить ваш айди",
+                cancellationToken: cancellationToken);
+            return;
+        }
+        
         var wordDefinition = await quizService
-            .GetRandomEntry(message.From!.Id, cancellationToken);
+            .GetRandomEntry(message.From.Id, cancellationToken);
         
         if (wordDefinition == null)
         {

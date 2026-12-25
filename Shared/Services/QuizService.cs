@@ -38,8 +38,8 @@ public class QuizService(AppDbContext appDbContext)
             .Skip(random)
             .Select(x => new WordDefinitionRecord(
                 x.Id, 
-                x.Definition, 
-                x.Word)
+                x.Word, 
+                x.Definition)
             )
             .FirstOrDefaultAsync(cancellationToken);
     }
