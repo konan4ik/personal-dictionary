@@ -41,10 +41,11 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 
 builder.Services.AddScoped<StatisticsService>();
 builder.Services.AddScoped<AliasService>();
-builder.Services.AddScoped<DefinitionService>();
+builder.Services.AddScoped<DictionaryService>();
 builder.Services.AddScoped<QuizService>();
 builder.Services.AddScoped<YoutubeAudioService>();
 builder.Services.AddScoped<FormattingService>();
+builder.Services.AddScoped<DefinitionService>();
 
 var channel = Channel.CreateBounded<Update>(1000);
 builder.Services.AddSingleton(channel.Reader);
