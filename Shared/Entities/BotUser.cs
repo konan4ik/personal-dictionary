@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 
-namespace Shared.Data.Models;
+namespace Shared.Entities;
 
 [Index(nameof(TelegramId), IsUnique = true)]
 public class BotUser

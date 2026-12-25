@@ -1,4 +1,4 @@
-namespace Shared.Data.Enums;
+namespace Shared.Enums;
 
 public enum QuizResult
 {

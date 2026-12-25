@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Shared.Services;
+using StackExchange.Redis;
 using Telegram.Bot;
 using Telegram.Bot.Types;
 using TelegramBot.Abstraction;
@@ -9,10 +11,14 @@ using TelegramBot.Attributes;
 namespace TelegramBot.Commands;
 
 [CommandName("/def")]
-public class DefCommand(DictionaryService dictionaryService): ICommand
+public class DefCommand(
+    DictionaryService dictionaryService, 
+    IConnectionMultiplexer connectionMultiplexer): ICommand
 {
     private const int TelegramCharLimit = 4000;
 
+    private readonly IDatabase _redisDb = connectionMultiplexer.GetDatabase();
+    
     public async Task ExecuteAsync(ITelegramBotClient client, string args, Message message, CancellationToken cancellationToken)
     {
         string definition;
@@ -36,7 +42,18 @@ public class DefCommand(DictionaryService dictionaryService): ICommand
             return;
         }
         
-        await client.SendMessage(message.Chat, definition, cancellationToken: cancellationToken);
+        var sentMessage = await client.SendMessage(message.Chat, definition, cancellationToken: cancellationToken);
+        
+        var parts = definition.Split(" - ", 2);
+        var word = parts[0];
+        var def = parts[1];
+        
+        var jsonString = JsonSerializer.Serialize(definition);
+        
+        await _redisDb.StringSetAsync(
+            $"def:{sentMessage.Id}:{sentMessage.Chat}", 
+            jsonString, 
+            TimeSpan.FromHours(12));
     }
     
     private static async Task SendInChunks(

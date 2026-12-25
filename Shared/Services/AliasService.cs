@@ -1,7 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Shared.Data;
-using Shared.Data.Enums;
-using Shared.Data.Models;
 using Shared.DTOs;
 
 namespace Shared.Services;

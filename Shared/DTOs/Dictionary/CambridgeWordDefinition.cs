@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
-namespace Shared.DTOs;
+namespace Shared.DTOs.Dictionary;
 
 public class CambridgeWordDefinition
 {

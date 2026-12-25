@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Shared.Data.Models;
+using Shared.Entities;
 
 namespace Shared.Data;
 

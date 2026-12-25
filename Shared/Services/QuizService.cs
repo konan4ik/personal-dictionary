@@ -1,13 +1,14 @@
 using Microsoft.EntityFrameworkCore;
 using Shared.Data;
-using Shared.Data.Models;
 using Shared.DTOs;
+using Shared.DTOs.Definitions;
+using Shared.Entities;
 
 namespace Shared.Services;
 
 public class QuizService(AppDbContext appDbContext)
 {
-    public async Task<WordDefinitionDto?> GetRandomEntry(long telegramId, string username, CancellationToken cancellationToken)
+    public async Task<WordDefinitionRecord?> GetRandomEntry(long telegramId, string username, CancellationToken cancellationToken)
     {
         var user = await appDbContext.BotUsers
             .FirstOrDefaultAsync(x => x.TelegramId == telegramId, cancellationToken);
@@ -37,12 +38,11 @@ public class QuizService(AppDbContext appDbContext)
         return await query
             .OrderBy(x => x.Id)
             .Skip(random)
-            .Select(x => new WordDefinitionDto()
-            {
-                Id = x.Id,
-                Definition = x.Definition,
-                Word = x.Word,
-            })
+            .Select(x => new WordDefinitionRecord(
+                x.Id, 
+                x.Definition, 
+                x.Word)
+            )
             .FirstOrDefaultAsync(cancellationToken);
     }
 }

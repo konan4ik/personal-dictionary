@@ -1,4 +1,4 @@
-using Shared.Data.Enums;
+using Shared.Enums;
 
 namespace TelegramBot.Extensions;
 

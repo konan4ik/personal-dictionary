@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Shared.DTOs;
+using Shared.DTOs.ChatParsing;
 using Shared.Services;
 using Telegram.Bot;
 using Telegram.Bot.Types;

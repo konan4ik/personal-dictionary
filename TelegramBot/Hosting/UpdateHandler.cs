@@ -4,8 +4,9 @@ using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Shared.Data.Enums;
 using Shared.DTOs;
+using Shared.DTOs.Definitions;
+using Shared.Enums;
 using Shared.Services;
 using StackExchange.Redis;
 using Telegram.Bot;
@@ -330,7 +331,7 @@ public class UpdateHandler(
         }
         
         await statisticsService.SaveQuizResult(
-            JsonSerializer.Deserialize<WordDefinitionDto>(entry.ToString())!,
+            JsonSerializer.Deserialize<WordDefinitionRecord>(entry.ToString())!,
             quizResult,
             cancellationToken);
         
@@ -378,7 +379,7 @@ public class UpdateHandler(
             return;
         }
         
-        var wordDef = JsonSerializer.Deserialize<WordDefinitionDto>(entry.ToString());
+        var wordDef = JsonSerializer.Deserialize<WordDefinitionRecord>(entry.ToString());
         
         await client.EditMessageText(
             message.Chat, 

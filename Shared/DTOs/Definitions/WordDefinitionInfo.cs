@@ -1,8 +1,8 @@
-using Shared.Data.Enums;
+using Shared.Enums;
 
-namespace Shared.DTOs;
+namespace Shared.DTOs.Definitions;
 
-public record WordInfoDto(
+public record WordDefinitionInfo(
     string Word,
     DateTime RecordedAt,
     QuizResult LastQuizResult,

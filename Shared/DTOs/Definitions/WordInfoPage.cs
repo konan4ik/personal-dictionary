@@ -1,10 +1,8 @@
-using Shared.Data.Models;
-
-namespace Shared.DTOs;
+namespace Shared.DTOs.Definitions;
 
 public record WordInfoPage
 (
-    IReadOnlyList<WordInfoDto> Items,
+    IReadOnlyList<WordDefinitionInfo> Items,
     int TotalCount,
     int PageNumber,
     int PageSize

@@ -1,14 +1,15 @@
 using Microsoft.EntityFrameworkCore;
 using Shared.Data;
-using Shared.Data.Enums;
 using Shared.DTOs;
+using Shared.DTOs.Definitions;
+using Shared.Enums;
 
 namespace Shared.Services;
 
 public class StatisticsService(AppDbContext appDbContext)
 {
     public async Task SaveQuizResult(
-        WordDefinitionDto wordDef, 
+        WordDefinitionRecord wordDef, 
         QuizResult quizResult,
         CancellationToken cancellationToken)
     {

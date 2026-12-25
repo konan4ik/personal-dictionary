@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Shared.Data;
-using Shared.Data.Enums;
-using Shared.Data.Models;
 using Shared.DTOs;
+using Shared.DTOs.ChatParsing;
+using Shared.DTOs.Definitions;
+using Shared.Entities;
+using Shared.Enums;
 
 namespace Shared.Services;
 
@@ -40,7 +42,7 @@ public class DefinitionService(AppDbContext context)
             .ThenBy(w => w.Id)
             .Skip((page - 1) * size)
             .Take(size)
-            .Select(w => new WordInfoDto(
+            .Select(w => new WordDefinitionInfo(
                 w.Word,
                 w.RecordedAt,
                 w.LastQuizResult,

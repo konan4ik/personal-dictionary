@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
-using Shared.Data.Enums;
+using Shared.Enums;
 
-namespace Shared.Data.Models;
+namespace Shared.Entities;
 
 [Index(nameof(UserId))]
 public class WordDefinition

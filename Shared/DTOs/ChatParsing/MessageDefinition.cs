@@ -1,4 +1,4 @@
-namespace Shared.DTOs;
+namespace Shared.DTOs.ChatParsing;
 
 public class MessageDefinition
 {
