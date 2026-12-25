@@ -22,7 +22,7 @@ namespace Shared.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Shared.Data.Models.AliasWord", b =>
+            modelBuilder.Entity("Shared.Entities.AliasWord", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -43,7 +43,7 @@ namespace Shared.Migrations
                     b.ToTable("AliasWords");
                 });
 
-            modelBuilder.Entity("Shared.Data.Models.BotUser", b =>
+            modelBuilder.Entity("Shared.Entities.BotUser", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -54,10 +54,6 @@ namespace Shared.Migrations
                     b.Property<long>("TelegramId")
                         .HasColumnType("bigint");
 
-                    b.Property<string>("Username")
-                        .HasMaxLength(80)
-                        .HasColumnType("character varying(80)");
-
                     b.HasKey("Id");
 
                     b.HasIndex("TelegramId")
@@ -66,7 +62,7 @@ namespace Shared.Migrations
                     b.ToTable("BotUsers");
                 });
 
-            modelBuilder.Entity("Shared.Data.Models.WordDefinition", b =>
+            modelBuilder.Entity("Shared.Entities.WordDefinition", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -103,9 +99,9 @@ namespace Shared.Migrations
                     b.ToTable("WordDefinitions");
                 });
 
-            modelBuilder.Entity("Shared.Data.Models.WordDefinition", b =>
+            modelBuilder.Entity("Shared.Entities.WordDefinition", b =>
                 {
-                    b.HasOne("Shared.Data.Models.BotUser", "User")
+                    b.HasOne("Shared.Entities.BotUser", "User")
                         .WithMany("WordDefinitions")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -114,7 +110,7 @@ namespace Shared.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Shared.Data.Models.BotUser", b =>
+            modelBuilder.Entity("Shared.Entities.BotUser", b =>
                 {
                     b.Navigation("WordDefinitions");
                 });

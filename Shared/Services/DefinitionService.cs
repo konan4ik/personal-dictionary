@@ -11,7 +11,6 @@ public class DefinitionService(AppDbContext context)
 {
     public async Task<WordDefinitionInfoPage> GetDefinitionsAsync(
         long telegramId, 
-        string? username,
         int size = 20,
         int page = 1,
         CancellationToken cancellationToken = default)
@@ -25,7 +24,7 @@ public class DefinitionService(AppDbContext context)
 
         if (user == null)
         {
-            user = new BotUser { TelegramId = telegramId, Username = username };    
+            user = new BotUser { TelegramId = telegramId };    
             context.BotUsers.Add(user);
             await context.SaveChangesAsync(cancellationToken);
         }
@@ -102,7 +101,7 @@ public class DefinitionService(AppDbContext context)
 
         if (user == null)
         {
-            user = new BotUser { TelegramId = telegramId, Username = username };
+            user = new BotUser { TelegramId = telegramId };
             context.BotUsers.Add(user);
         }
         

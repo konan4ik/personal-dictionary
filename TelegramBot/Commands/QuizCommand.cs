@@ -21,7 +21,7 @@ public class QuizCommand(QuizService quizService, IConnectionMultiplexer connect
     public async Task ExecuteAsync(ITelegramBotClient client, string args, Message message, CancellationToken cancellationToken)
     {
         var wordDefinition = await quizService
-            .GetRandomEntry(message.From!.Id, message.From.Username!, cancellationToken);
+            .GetRandomEntry(message.From!.Id, cancellationToken);
         
         if (wordDefinition == null)
         {

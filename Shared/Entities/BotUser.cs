@@ -9,9 +9,6 @@ public class BotUser
     [Key] 
     public int Id { get; init; }  
     
-    [MaxLength(80)]
-    public string? Username { get; init; } = null!;
-    
     public long TelegramId { get; init; }
 
     public ICollection<WordDefinition> WordDefinitions { get; init; } = [];

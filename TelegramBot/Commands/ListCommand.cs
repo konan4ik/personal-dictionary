@@ -21,7 +21,7 @@ public class ListCommand(DefinitionService definitionService): ICommand
         {
             await client.SendMessage(
                 message.Chat, 
-                "Невозможно получить юзернейм либо айди пользователя",
+                "Не удалось получить айди пользователя",
                 cancellationToken: cancellationToken);
             return;
         }
@@ -31,7 +31,6 @@ public class ListCommand(DefinitionService definitionService): ICommand
         
         var defPage = await definitionService.GetDefinitionsAsync(
             message.From.Id,
-            message.From.Username,
             pageSize,
             page,
             cancellationToken

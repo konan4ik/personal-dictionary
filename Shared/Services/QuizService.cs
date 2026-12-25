@@ -7,7 +7,7 @@ namespace Shared.Services;
 
 public class QuizService(AppDbContext appDbContext)
 {
-    public async Task<WordDefinitionRecord?> GetRandomEntry(long telegramId, string username, CancellationToken cancellationToken)
+    public async Task<WordDefinitionRecord?> GetRandomEntry(long telegramId, CancellationToken cancellationToken)
     {
         var user = await appDbContext.BotUsers
             .FirstOrDefaultAsync(x => x.TelegramId == telegramId, cancellationToken);
@@ -16,8 +16,7 @@ public class QuizService(AppDbContext appDbContext)
         {
             user = new BotUser()
             {
-                TelegramId = telegramId,
-                Username = username
+                TelegramId = telegramId
             };
             appDbContext.BotUsers.Add(user);
             await appDbContext.SaveChangesAsync(cancellationToken);

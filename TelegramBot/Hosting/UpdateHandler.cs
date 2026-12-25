@@ -310,7 +310,6 @@ public class UpdateHandler(
         
         var defPage = await definitionService.GetDefinitionsAsync(
             userId, 
-            callbackQuery.From.Username,
             size: pageSize,
             page: page,
             cancellationToken: cancellationToken);
