@@ -19,7 +19,7 @@ public record ListState(
             .AddButton((OrderBy == "recordedAt" ? "✅" : "" ) + "По дате создания", "list:form:orderBy:recordedAt")
             .AddNewRow()
             .AddButton((Desc ? "✅ " : "" ) + "По убыванию", "list:form:desc:true")
-            .AddButton((!Desc ? "✅ " : "" ) + "По возрастанию", "list:desc:false")
+            .AddButton((!Desc ? "✅ " : "" ) + "По возрастанию", "list:form:desc:false")
             .AddNewRow()
             .AddButton("Сформировать", "list:send");
     }
