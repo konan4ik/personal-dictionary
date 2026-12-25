@@ -199,54 +199,64 @@ public class UpdateHandler(
 
         await (data switch
         {
-            CallbackData.Quiz => EditQuizMessage(message.Chat.Id, message, callbackQuery.Id, cancellationToken),
+            CallbackData.Quiz => EditQuizMessage(message, callbackQuery.Id, cancellationToken),
             CallbackData.QuizBad => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Bad, cancellationToken),    
             CallbackData.QuizOkay => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Okay, cancellationToken),
             CallbackData.QuizGood => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Good, cancellationToken),
             CallbackData.QuizLearned => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Learned, cancellationToken),
-            _ when TryParseListQuery(data, out var page, out var pageSize) 
-                => AnswerListQuery(message, callbackQuery.Id, page, pageSize, cancellationToken),
+            _ when TryParseListQuery(data, out var userId, out var page, out var pageSize) 
+                => AnswerListQuery(message, callbackQuery, userId, page, pageSize, cancellationToken),
             _ => Task.CompletedTask 
         });
     }
 
-    private static bool TryParseListQuery(string? data, out int page, out int pageSize)
+    private static bool TryParseListQuery(string? data, out long userId, out int page, out int pageSize)
     {
         page = 0;
         pageSize = 0;
+        userId = 0;
         if (string.IsNullOrEmpty(data) || !data.StartsWith("list:"))
             return false;
         
         var parts = data.Split(':');
-        return int.TryParse(parts[1], out page)
-               && int.TryParse(parts[2], out pageSize)
-               && page > 0;
+        return parts.Length == 4
+               && long.TryParse(parts[1], out userId)
+               && int.TryParse(parts[2], out page)
+               && int.TryParse(parts[3], out pageSize)
+               && userId > 0
+               && page > 0
+               && pageSize > 0;
     }
     
     private async Task AnswerListQuery(Message message, 
-        string queryId,
+        CallbackQuery callbackQuery,
+        long userId,
         int page,
         int pageSize,
         CancellationToken cancellationToken)
     {
+        if (callbackQuery.From.Id != userId)
+        {
+            await client.AnswerCallbackQuery(
+                callbackQueryId: callbackQuery.Id,
+                showAlert: true,      
+                text: "Не ваш словарь!",
+                cancellationToken: cancellationToken
+            );
+            return;
+        }
+        
         await client.AnswerCallbackQuery(
-            callbackQueryId: queryId,
+            callbackQueryId: callbackQuery.Id,
             showAlert: false,             
             cancellationToken: cancellationToken
         );
         
-        if (message.From?.Username is null)
-        {
-            await client.SendMessage(
-                message.Chat, 
-                "Невозможно получить юзернейм либо айди пользователя",
-                cancellationToken: cancellationToken);
-            return;
-        }
+        pageSize = Math.Max(1, pageSize);
         
         var defPage = await definitionService.GetDefinitionsAsync(
-            message.From.Id, 
-            message.From.Username,
+            userId, 
+            callbackQuery.From.Username,
             size: pageSize,
             page: page,
             cancellationToken: cancellationToken);
@@ -271,9 +281,9 @@ public class UpdateHandler(
         {
             markup = new InlineKeyboardMarkup();
             if (page > 1)
-                markup.AddButton("‹", $"list:{page - 1}:{pageSize}");
+                markup.AddButton("‹", $"list:{userId}:{page - 1}:{pageSize}");
             if (page < lastPage)
-                markup.AddButton("›", $"list:{page + 1}:{pageSize}");
+                markup.AddButton("›", $"list:{userId}:{page + 1}:{pageSize}");
         }
 
         var sb = new StringBuilder();
@@ -350,7 +360,7 @@ public class UpdateHandler(
         });
     }
     
-    private async Task EditQuizMessage(ChatId chatId, Message message, string queryId, CancellationToken cancellationToken)
+    private async Task EditQuizMessage(Message message, string queryId, CancellationToken cancellationToken)
     {
         var entry = await _redisDb.StringGetAsync($"quiz:{message.Id}:{message.Chat}");
         
@@ -368,7 +378,7 @@ public class UpdateHandler(
         var wordDef = JsonSerializer.Deserialize<WordDefinitionDto>(entry.ToString());
         
         await client.EditMessageText(
-            chatId, 
+            message.Chat, 
             message.Id, 
             text: wordDef!.ToString(), 
             replyMarkup: QuizResultMarkup, 

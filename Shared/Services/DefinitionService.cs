@@ -10,7 +10,7 @@ public class DefinitionService(AppDbContext context)
 {
     public async Task<WordInfoPage> GetDefinitionsAsync(
         long telegramId, 
-        string username,
+        string? username,
         int size = 20,
         int page = 1,
         CancellationToken cancellationToken = default)

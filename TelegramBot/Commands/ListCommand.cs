@@ -39,6 +39,15 @@ public class ListCommand(DefinitionService definitionService): ICommand
             cancellationToken
         );
         
+        if (defPage.Items.Count == 0)
+        {
+            await client.SendMessage(
+                message.Chat, 
+                "Ничего не найдено", 
+                cancellationToken: cancellationToken);
+            return;
+        }
+        
         var total = defPage.TotalCount;
         var lastPage = (int)Math.Ceiling((double)total / pageSize);
 
@@ -47,9 +56,9 @@ public class ListCommand(DefinitionService definitionService): ICommand
         {
             markup = new InlineKeyboardMarkup();
             if (page > 1)
-                markup.AddButton("‹", $"list:{page - 1}:{pageSize}");
+                markup.AddButton("‹", $"list:{message.From.Id}:{page - 1}:{pageSize}");
             if (page < lastPage)
-                markup.AddButton("›", $"list:{page + 1}:{pageSize}");
+                markup.AddButton("›", $"list:{message.From.Id}:{page + 1}:{pageSize}");
         }
 
         var sb = new StringBuilder();
