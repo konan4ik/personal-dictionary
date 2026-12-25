@@ -366,7 +366,7 @@ public class UpdateHandler(
     {
         var task = data switch
         {
-            CallbackData.Quiz => EditQuizMessage(message, callbackQuery, cancellationToken),
+            CallbackData.QuizEdit => EditQuizMessage(message, callbackQuery, cancellationToken),
             CallbackData.QuizBad => AnswerQuizResultQuery(message, callbackQuery, QuizResult.Bad, cancellationToken),
             CallbackData.QuizOkay => AnswerQuizResultQuery(message, callbackQuery, QuizResult.Okay, cancellationToken),
             CallbackData.QuizGood => AnswerQuizResultQuery(message, callbackQuery, QuizResult.Good, cancellationToken),

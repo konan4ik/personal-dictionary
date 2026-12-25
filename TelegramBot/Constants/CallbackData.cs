@@ -2,7 +2,7 @@ namespace TelegramBot.Constants;
 
 public static class CallbackData
 {
-    public const string Quiz = "Quiz";
+    public const string QuizEdit = "Quiz:Edit";
     public const string QuizBad =  "Quiz:Bad";
     public const string QuizOkay = "Quiz:Okay";
     public const string QuizGood = "Quiz:Good";

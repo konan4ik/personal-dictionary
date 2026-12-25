@@ -16,7 +16,7 @@ public class QuizCommand(QuizService quizService, IConnectionMultiplexer connect
     private readonly IDatabase _redisDb = connectionMultiplexer.GetDatabase();
     
     private static readonly InlineKeyboardMarkup QuizMarkup = new InlineKeyboardMarkup()
-        .AddButton("Показать ответ", CallbackData.Quiz);
+        .AddButton("Показать ответ", CallbackData.QuizEdit);
     
     public async Task ExecuteAsync(
         ITelegramBotClient client, 
