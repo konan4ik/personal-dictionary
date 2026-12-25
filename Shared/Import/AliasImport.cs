@@ -5,7 +5,7 @@ using Shared.Data;
 
 namespace Shared.Import;
 
-public class AliasImport
+public static class AliasImport
 {
     public static async Task ImportWordsAsync(
         AppDbContext appDbContext, 
