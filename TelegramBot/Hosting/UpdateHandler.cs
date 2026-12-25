@@ -14,6 +14,7 @@ using Telegram.Bot.Types.InlineQueryResults;
 using Telegram.Bot.Types.ReplyMarkups;
 using TelegramBot.Constants;
 using TelegramBot.Exceptions;
+using TelegramBot.Extensions;
 using TelegramBot.Services;
 
 namespace TelegramBot.Hosting;
@@ -26,7 +27,7 @@ public class UpdateHandler(
     BotInfo botInfo,
     IHostApplicationLifetime hostApplicationLifetime,
     StatisticsService statisticsService,
-    DictionaryService dictionaryServicei,
+    DictionaryService dictionaryService,
     IConfiguration configuration)
     : IUpdateHandler
 {
@@ -37,11 +38,11 @@ public class UpdateHandler(
     
     private static readonly InlineKeyboardMarkup QuizResultMarkup = new InlineKeyboardMarkup()
         .AddNewRow()
-        .AddButton("Не помню", CallbackData.QuizBad)
-        .AddButton("50/50", CallbackData.QuizOkay)
+        .AddButton(QuizResult.Bad.ToLabel(), CallbackData.QuizBad)
+        .AddButton(QuizResult.Okay.ToLabel(), CallbackData.QuizOkay)
         .AddNewRow()
-        .AddButton("Помню", CallbackData.QuizGood)
-        .AddButton("Знаю", CallbackData.QuizLearned);
+        .AddButton(QuizResult.Good.ToLabel(), CallbackData.QuizGood)
+        .AddButton(QuizResult.Learned.ToLabel(), CallbackData.QuizLearned);
     
     private static readonly InlineQueryResultArticle QueryDefNotFound = new(
         "1", 
@@ -158,7 +159,7 @@ public class UpdateHandler(
         {
             try
             {
-                var definition = await dictionaryServicei.GetWordDefinition(query[..^4], cancellationToken);
+                var definition = await dictionaryService.GetWordDefinition(query[..^4], cancellationToken);
                 var queryResult = new InlineQueryResultArticle(
                     "1", 
                     "Определение", 

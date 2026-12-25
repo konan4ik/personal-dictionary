@@ -1,4 +1,5 @@
 using System.Text;
+using Shared.Data.Enums;
 using Shared.Services;
 using Telegram.Bot;
 using Telegram.Bot.Types;
@@ -6,6 +7,7 @@ using Telegram.Bot.Types.ReplyMarkups;
 using TelegramBot.Abstraction;
 using TelegramBot.Attributes;
 using TelegramBot.Constants;
+using TelegramBot.Extensions;
 
 namespace TelegramBot.Commands;
 
@@ -67,7 +69,7 @@ public class ListCommand(DefinitionService definitionService): ICommand
 
         foreach (var item in defPage.Items)
         {
-            sb.AppendLine($"| {item.Word} | {item.RecordedAt.Date} | {item.LastQuizResult} | {item.NextQuizAt} |");
+            sb.AppendLine($"| {item.Word} | {item.RecordedAt.ToShortDateString()} | {item.LastQuizResult.ToLabel()} | {item.NextQuizAt} |");
         }
 
         var input = new InputRichMessage
