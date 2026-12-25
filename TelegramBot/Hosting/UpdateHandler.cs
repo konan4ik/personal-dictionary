@@ -26,7 +26,7 @@ public class UpdateHandler(
     BotInfo botInfo,
     IHostApplicationLifetime hostApplicationLifetime,
     StatisticsService statisticsService,
-    DefinitionService definitionService,
+    DictionaryService dictionaryServicei,
     IConfiguration configuration)
     : IUpdateHandler
 {
@@ -158,7 +158,7 @@ public class UpdateHandler(
         {
             try
             {
-                var definition = await definitionService.GetWordDefinition(query[..^4], cancellationToken);
+                var definition = await dictionaryServicei.GetWordDefinition(query[..^4], cancellationToken);
                 var queryResult = new InlineQueryResultArticle(
                     "1", 
                     "Определение", 

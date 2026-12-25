@@ -9,7 +9,7 @@ using TelegramBot.Attributes;
 namespace TelegramBot.Commands;
 
 [CommandName("/def")]
-public class DefCommand(DefinitionService definitionService): ICommand
+public class DefCommand(DictionaryService dictionaryService): ICommand
 {
     private const int TelegramCharLimit = 4000;
 
@@ -19,7 +19,7 @@ public class DefCommand(DefinitionService definitionService): ICommand
         
         try
         {
-            definition = await definitionService.GetWordDefinition(args, cancellationToken);
+            definition = await dictionaryService.GetWordDefinition(args, cancellationToken);
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
@@ -32,18 +32,18 @@ public class DefCommand(DefinitionService definitionService): ICommand
 
         if (definition.Length > TelegramCharLimit)
         {
-            await SendInChunks(client, message, cancellationToken, definition);
+            await SendInChunks(client, message, definition,  cancellationToken);
             return;
         }
         
         await client.SendMessage(message.Chat, definition, cancellationToken: cancellationToken);
     }
     
-    private async Task SendInChunks(
+    private static async Task SendInChunks(
         ITelegramBotClient client, 
         Message message, 
-        CancellationToken cancellationToken, 
-        string definition)
+        string definition,
+        CancellationToken cancellationToken)
     {
         var splitted = definition.Split(' ');
         var builder = new StringBuilder();
