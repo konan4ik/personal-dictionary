@@ -4,10 +4,12 @@ using Telegram.Bot;
 using Telegram.Bot.Types;
 using Telegram.Bot.Types.ReplyMarkups;
 using TelegramBot.Abstraction;
+using TelegramBot.Attributes;
 using TelegramBot.Constants;
 
 namespace TelegramBot.Commands;
 
+[CommandName("/list")]
 public class ListCommand(DefinitionService definitionService): ICommand
 {
     private static readonly InlineKeyboardMarkup FirstPageMarkup = new InlineKeyboardMarkup()
