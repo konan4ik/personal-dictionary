@@ -55,7 +55,6 @@ namespace Shared.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<string>("Username")
-                        .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 

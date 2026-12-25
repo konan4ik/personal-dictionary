@@ -10,7 +10,7 @@ public class BotUser
     public int Id { get; init; }  
     
     [MaxLength(80)]
-    public string Username { get; init; } = null!;
+    public string? Username { get; init; } = null!;
     
     public long TelegramId { get; init; }
 
