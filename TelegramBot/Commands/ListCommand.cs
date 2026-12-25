@@ -17,7 +17,7 @@ public class ListCommand(DefinitionService definitionService): ICommand
         string args, 
         Message message, CancellationToken cancellationToken)
     {
-        if (message.From?.Username is null)
+        if (message.From is null)
         {
             await client.SendMessage(
                 message.Chat, 
