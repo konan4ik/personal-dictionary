@@ -14,16 +14,6 @@ namespace TelegramBot.Commands;
 [CommandName("/list")]
 public class ListCommand(DefinitionService definitionService): ICommand
 {
-    private static readonly InlineKeyboardMarkup FirstPageMarkup = new InlineKeyboardMarkup()
-        .AddButton("›", CallbackData.ListRight);
-    
-    private static readonly InlineKeyboardMarkup PageMarkup = new InlineKeyboardMarkup()
-        .AddButton("‹", CallbackData.ListLeft)
-        .AddButton("›", CallbackData.ListRight);
-    
-    private static readonly InlineKeyboardMarkup LastPageMarkup = new InlineKeyboardMarkup()
-        .AddButton("‹", CallbackData.ListLeft);
-    
     public async Task ExecuteAsync(
         ITelegramBotClient client, 
         string args, 
@@ -39,28 +29,27 @@ public class ListCommand(DefinitionService definitionService): ICommand
         }
 
         var page = 1;
+        var pageSize = 20;
+        
         var defPage = await definitionService.GetDefinitionsAsync(
             message.From.Id,
             message.From.Username,
-            20,
+            pageSize,
             page,
             cancellationToken
         );
-
-        var total = defPage.TotalCount;
-        var pageSize = defPage.PageSize;
-        var lastPage = Math.Ceiling((double)total / pageSize);
         
-        InlineKeyboardMarkup markup;
-        if (page == 1)
+        var total = defPage.TotalCount;
+        var lastPage = (int)Math.Ceiling((double)total / pageSize);
+
+        InlineKeyboardMarkup? markup = null;
+        if (lastPage > 1)
         {
-            markup = FirstPageMarkup;
-        } else if (page >= lastPage)
-        {
-            markup = LastPageMarkup;
-        } else if (page > 1 && page < lastPage)
-        {
-            markup = PageMarkup;
+            markup = new InlineKeyboardMarkup();
+            if (page > 1)
+                markup.AddButton("‹", $"list:{page - 1}:{pageSize}");
+            if (page < lastPage)
+                markup.AddButton("›", $"list:{page + 1}:{pageSize}");
         }
 
         var sb = new StringBuilder();
@@ -76,10 +65,11 @@ public class ListCommand(DefinitionService definitionService): ICommand
         {
             Markdown = sb.ToString()
         };
-        
+
         await client.SendRichMessage(
             message.Chat,
             input,
+            replyMarkup: markup,
             cancellationToken: cancellationToken);
     }
 }

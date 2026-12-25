@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -28,6 +29,7 @@ public class UpdateHandler(
     IHostApplicationLifetime hostApplicationLifetime,
     StatisticsService statisticsService,
     DictionaryService dictionaryService,
+    DefinitionService definitionService,
     IConfiguration configuration)
     : IUpdateHandler
 {
@@ -197,27 +199,112 @@ public class UpdateHandler(
 
         await (data switch
         {
-            CallbackData.Quiz => EditQuizMessage(message.Chat.Id, message.Id, callbackQuery.Id, cancellationToken),
-            CallbackData.QuizBad => AnswerQuizResultQuery(
-                message.Chat.Id, 
-                message, 
-                callbackQuery.Id, 
-                QuizResult.Bad,
-                cancellationToken),    
-            CallbackData.QuizOkay => AnswerQuizResultQuery(message.Chat.Id, message, callbackQuery.Id, QuizResult.Okay, cancellationToken),
-            CallbackData.QuizGood => AnswerQuizResultQuery(message.Chat.Id, message, callbackQuery.Id, QuizResult.Good, cancellationToken),
-            CallbackData.QuizLearned => AnswerQuizResultQuery(message.Chat.Id, message, callbackQuery.Id, QuizResult.Learned, cancellationToken),
+            CallbackData.Quiz => EditQuizMessage(message.Chat.Id, message, callbackQuery.Id, cancellationToken),
+            CallbackData.QuizBad => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Bad, cancellationToken),    
+            CallbackData.QuizOkay => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Okay, cancellationToken),
+            CallbackData.QuizGood => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Good, cancellationToken),
+            CallbackData.QuizLearned => AnswerQuizResultQuery(message, callbackQuery.Id, QuizResult.Learned, cancellationToken),
+            _ when TryParseListQuery(data, out var page, out var pageSize) 
+                => AnswerListQuery(message, callbackQuery.Id, page, pageSize, cancellationToken),
             _ => Task.CompletedTask 
         });
     }
 
-    private async Task AnswerQuizResultQuery(ChatId chatId, 
-        Message message, 
+    private static bool TryParseListQuery(string? data, out int page, out int pageSize)
+    {
+        page = 0;
+        pageSize = 0;
+        if (string.IsNullOrEmpty(data) || !data.StartsWith("list:"))
+            return false;
+        
+        var parts = data.Split(':');
+        return int.TryParse(parts[1], out page)
+               && int.TryParse(parts[2], out pageSize)
+               && page > 0;
+    }
+    
+    private async Task AnswerListQuery(Message message, 
+        string queryId,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        await client.AnswerCallbackQuery(
+            callbackQueryId: queryId,
+            showAlert: false,             
+            cancellationToken: cancellationToken
+        );
+        
+        if (message.From?.Username is null)
+        {
+            await client.SendMessage(
+                message.Chat, 
+                "Невозможно получить юзернейм либо айди пользователя",
+                cancellationToken: cancellationToken);
+            return;
+        }
+        
+        var defPage = await definitionService.GetDefinitionsAsync(
+            message.From.Id, 
+            message.From.Username,
+            size: pageSize,
+            page: page,
+            cancellationToken: cancellationToken);
+        
+        if (defPage.Items.Count == 0)
+        {
+            await client.EditMessageText(
+                message.Chat, 
+                message.Id, 
+                text: "Ничего не найдено", 
+                replyMarkup: null, 
+                cancellationToken: cancellationToken);
+            return;
+        }
+
+        InlineKeyboardMarkup? markup = null;
+        
+        var total = defPage.TotalCount;
+        var lastPage = (int)Math.Ceiling((double)total / pageSize);
+
+        if (lastPage > 1)
+        {
+            markup = new InlineKeyboardMarkup();
+            if (page > 1)
+                markup.AddButton("‹", $"list:{page - 1}:{pageSize}");
+            if (page < lastPage)
+                markup.AddButton("›", $"list:{page + 1}:{pageSize}");
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine("| Слово | Записано | Последний результат | Следующий квиз |");
+        sb.AppendLine("| :---: | :---: | :---: | :---: |");
+
+        foreach (var item in defPage.Items)
+        {
+            sb.AppendLine($"| {item.Word} | {item.RecordedAt.ToShortDateString()} | {item.LastQuizResult.ToLabel()} | {item.NextQuizAt} |");
+        }
+
+        var input = new InputRichMessage
+        {
+            Markdown = sb.ToString()
+        };
+        
+        await client.EditMessageText(
+            chatId: message.Chat, 
+            messageId: message.Id, 
+            text: null,
+            richMessage: input,
+            replyMarkup: markup, 
+            cancellationToken: cancellationToken);
+    }
+    
+    private async Task AnswerQuizResultQuery(Message message, 
         string queryId,
         QuizResult quizResult,
         CancellationToken cancellationToken)
     {
-        var entry = await _redisDb.StringGetAsync($"message:{message.Id}");
+        var entry = await _redisDb.StringGetAsync($"quiz:{message.Id}:{message.Chat}");
         if (entry.IsNullOrEmpty)
         {
             await client.AnswerCallbackQuery(
@@ -235,7 +322,7 @@ public class UpdateHandler(
             cancellationToken);
         
         await client.EditMessageReplyMarkup(
-            chatId, 
+            message.Chat, 
             message.Id, 
             replyMarkup: null, 
             cancellationToken: cancellationToken);
@@ -263,9 +350,9 @@ public class UpdateHandler(
         });
     }
     
-    private async Task EditQuizMessage(ChatId chatId, int messageId, string queryId, CancellationToken cancellationToken)
+    private async Task EditQuizMessage(ChatId chatId, Message message, string queryId, CancellationToken cancellationToken)
     {
-        var entry = await _redisDb.StringGetAsync($"message:{messageId}");
+        var entry = await _redisDb.StringGetAsync($"quiz:{message.Id}:{message.Chat}");
         
         if (entry.IsNullOrEmpty)
         {
@@ -282,7 +369,7 @@ public class UpdateHandler(
         
         await client.EditMessageText(
             chatId, 
-            messageId, 
+            message.Id, 
             text: wordDef!.ToString(), 
             replyMarkup: QuizResultMarkup, 
             cancellationToken: cancellationToken);
