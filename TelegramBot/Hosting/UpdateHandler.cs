@@ -198,7 +198,7 @@ public class UpdateHandler(
             return;
         }
 
-        var prefix = data.Split(':', 2)[0];
+        var prefix = data.Split(':', 2)[0].ToLower();
 
         var task = prefix switch
         {
