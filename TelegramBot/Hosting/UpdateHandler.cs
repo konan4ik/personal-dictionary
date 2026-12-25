@@ -229,7 +229,7 @@ public class UpdateHandler(
                 => AnswerListEditQuery(message, callbackQuery, userId, page, pageSize, orderBy, desc, cancellationToken),
             _ when data.StartsWith("list:form:")
                 => AnswerListFormQuery(message, callbackQuery, data, cancellationToken),
-            _ when data.StartsWith("list:send:")
+            _ when data.StartsWith("list:send")
                 => AnswerListSendQuery(message, callbackQuery, cancellationToken),
             _ => Task.CompletedTask
         };
