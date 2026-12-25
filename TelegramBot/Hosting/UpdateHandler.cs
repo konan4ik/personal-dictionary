@@ -306,22 +306,23 @@ public class UpdateHandler(
         {
             case "size": 
                 if (!int.TryParse(parts[3], out var size))
-                {
                     break;
-                }
+                    
                 newState = oldState with { Size = size };
                 
                 break;
             case "orderBy": 
                 if (parts[3] is not "word" and not "recordedAt")
-                {
                     break;
-                }
+                
                 newState = oldState with { OrderBy = parts[3] };
                 
                 break;
-            case "toggleDir":
-                newState = oldState with { Desc = !oldState.Desc };
+            case "desc":
+                if (!bool.TryParse(parts[3], out var desc))
+                    break;
+                
+                newState = oldState with { Desc = desc };
                 
                 break;
         }

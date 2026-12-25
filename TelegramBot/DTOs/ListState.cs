@@ -18,8 +18,8 @@ public record ListState(
             .AddButton((OrderBy == "word" ? "✅" : "" ) + "По алфавиту", "list:form:orderBy:word")
             .AddButton((OrderBy == "recordedAt" ? "✅" : "" ) + "По дате создания", "list:form:orderBy:recordedAt")
             .AddNewRow()
-            .AddButton((Desc ? "✅ " : "" ) + "По убыванию", "list:form:toggleDir")
-            .AddButton((!Desc ? "✅ " : "" ) + "По возрастанию", "list:form:toggleDir")
+            .AddButton((Desc ? "✅ " : "" ) + "По убыванию", "list:form:desc:true")
+            .AddButton((!Desc ? "✅ " : "" ) + "По возрастанию", "list:desc:false")
             .AddNewRow()
             .AddButton("Сформировать", "list:send");
     }
