@@ -14,7 +14,6 @@ namespace TelegramBot.Commands;
 
 [CommandName("/list")]
 public class ListCommand(
-    DefinitionService definitionService, 
     IConnectionMultiplexer connectionMultiplexer): ICommand
 {
     private readonly IDatabase _redisDb = connectionMultiplexer.GetDatabase();
