@@ -65,7 +65,7 @@ public class ListCommand(DefinitionService definitionService): ICommand
 
         var sb = new StringBuilder();
         sb.AppendLine("| Слово | Записано | Последний результат | Следующий квиз |");
-        sb.AppendLine("| --- | --- | --- | --- |");
+        sb.AppendLine("| :---: | :---: | :---: | :---: |");
 
         foreach (var item in defPage.Items)
         {

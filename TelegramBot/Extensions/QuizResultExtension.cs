@@ -6,7 +6,7 @@ public static class QuizResultExtension
 {
     public static string ToLabel(this QuizResult result) => result switch
     {
-        QuizResult.NotAsked => "—",
+        QuizResult.NotAsked => "–",
         QuizResult.Bad => "Не помню",
         QuizResult.Okay => "50/50",
         QuizResult.Good => "Помню",
