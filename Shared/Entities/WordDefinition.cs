@@ -15,7 +15,7 @@ public class WordDefinition
     [MaxLength(150)]
     public string Word { get; init; } = null!;
 
-    [MaxLength(2000)]
+    [MaxLength(6000)]
     public string Definition { get; init; } = null!;
 
     public DateTime RecordedAt { get; init; }

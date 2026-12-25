@@ -72,8 +72,8 @@ namespace Shared.Migrations
 
                     b.Property<string>("Definition")
                         .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)");
+                        .HasMaxLength(6000)
+                        .HasColumnType("character varying(6000)");
 
                     b.Property<int>("LastQuizResult")
                         .HasColumnType("integer");
