@@ -41,7 +41,7 @@ public class QuizCommand(QuizService quizService, IConnectionMultiplexer connect
         var jsonString = JsonSerializer.Serialize(wordDefinition);
         
         await _redisDb.StringSetAsync(
-            $"quiz:{message.Id}:{message.Chat}", 
+            $"quiz:{sentMessage.Id}:{sentMessage.Chat}", 
             jsonString, 
             TimeSpan.FromHours(12));
     }
