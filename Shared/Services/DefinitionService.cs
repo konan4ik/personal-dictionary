@@ -8,6 +8,49 @@ namespace Shared.Services;
 
 public class DefinitionService(AppDbContext context)
 {
+    public async Task<WordInfoPage> GetDefinitionsAsync(
+        long telegramId, 
+        string username,
+        int size = 20,
+        int page = 1,
+        CancellationToken cancellationToken = default)
+    {
+        page = Math.Max(1, page);
+        size = Math.Clamp(size, 1, 40);
+        
+        var user = await context.BotUsers.FirstOrDefaultAsync(
+            x => x.TelegramId == telegramId, 
+            cancellationToken: cancellationToken);
+
+        if (user == null)
+        {
+            user = new BotUser { TelegramId = telegramId, Username = username };    
+            context.BotUsers.Add(user);
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        var query = context.WordDefinitions
+            .AsNoTracking()
+            .Where(w => w.UserId == user.Id);
+        
+        var total = await query.CountAsync(cancellationToken);
+        
+        var wordDefs = await query
+            .OrderBy(w => w.RecordedAt)
+            .ThenBy(w => w.Id)
+            .Skip((page - 1) * size)
+            .Take(size)
+            .Select(w => new WordInfoDto(
+                w.Word,
+                w.RecordedAt,
+                w.LastQuizResult,
+                w.NextQuizAt)
+            )
+            .ToListAsync(cancellationToken);
+        
+        return new WordInfoPage(wordDefs, total, page, size);
+    }
+    
     public async Task ImportDefinitionList(
         long telegramId, 
         string username,
