@@ -19,19 +19,8 @@ public class ListCommand(
     private readonly IDatabase _redisDb = connectionMultiplexer.GetDatabase();
     
     private static readonly string JsonString = JsonSerializer.Serialize(new ListState());
-        
-    private static readonly InlineKeyboardMarkup Markup = new InlineKeyboardMarkup()
-        .AddNewRow()    
-        .AddButton("10", "list:form:size:10")
-        .AddButton("✅ 15", "list:form:size:15")
-        .AddButton("20", "list:form:size:20")
-        .AddNewRow()
-        .AddButton("По алфавиту", "list:form:orderBy:word")
-        .AddButton("✅ По дате создания", "list:form:orderBy:recordedAt")
-        .AddNewRow()
-        .AddButton("✅ По возрастанию", "list:form:toggleDir")
-        .AddNewRow()
-        .AddButton("Сформировать", "list:send");
+
+    private static readonly InlineKeyboardMarkup Markup = new ListState().GetListFormReplyMarkup();
     
     public async Task ExecuteAsync(
         ITelegramBotClient client, 

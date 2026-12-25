@@ -345,29 +345,13 @@ public class UpdateHandler(
             cancellationToken: cancellationToken
         );
 
-        var markup = GetListFormReplyMarkup(newState);
+        var markup = newState.GetListFormReplyMarkup();
         
         await client.EditMessageReplyMarkup(
             message.Chat, 
             message.Id, 
             replyMarkup: markup, 
             cancellationToken: cancellationToken);
-    }
-
-    private static InlineKeyboardMarkup GetListFormReplyMarkup(ListState listState)
-    {
-        return new InlineKeyboardMarkup()
-            .AddNewRow()    
-            .AddButton((listState.Size == 10 ? "✅ " : "" ) + "10", "list:form:size:10")
-            .AddButton((listState.Size == 15 ? "✅ " : "" ) + "15", "list:form:size:15")
-            .AddButton((listState.Size == 20 ? "✅ " : "" ) + "20", "list:form:size:20")
-            .AddNewRow()
-            .AddButton((listState.OrderBy == "word" ? "✅" : "" ) + "По алфавиту", "list:form:orderBy:word")
-            .AddButton((listState.OrderBy == "recordedAt" ? "✅" : "" ) + "По дате создания", "list:form:orderBy:recordedAt")
-            .AddNewRow()
-            .AddButton((listState.Desc ? "✅ По убыванию" : "✅ По возрастанию" ), "list:form:toggleDir")
-            .AddNewRow()
-            .AddButton("Сформировать", "list:form:get");
     }
     
     private async Task HandleDefCallback(Message message, CallbackQuery callbackQuery, string data, CancellationToken cancellationToken)
