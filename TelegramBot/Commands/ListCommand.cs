@@ -62,12 +62,12 @@ public class ListCommand(DefinitionService definitionService): ICommand
         }
 
         var sb = new StringBuilder();
-        sb.AppendLine("| Word | Definition |");
+        sb.AppendLine("| Слово | Записано | Последний результат | Следующий квиз");
         sb.AppendLine("| --- | --- |");
 
         foreach (var item in defPage.Items)
         {
-            sb.AppendLine($"| {item.Word} | {item.RecordedAt} | {item.LastQuizResult} | {item.NextQuizAt}");
+            sb.AppendLine($"| {item.Word} | {item.RecordedAt.Date} | {item.LastQuizResult} | {item.NextQuizAt}");
         }
 
         var input = new InputRichMessage
