@@ -17,68 +17,26 @@ public class ListCommand(DefinitionService definitionService): ICommand
         string args, 
         Message message, CancellationToken cancellationToken)
     {
-        if (message.From is null)
-        {
-            await client.SendMessage(
-                message.Chat, 
-                "Не удалось получить айди пользователя",
-                cancellationToken: cancellationToken);
-            return;
-        }
+        var replyMarkup = new InlineKeyboardMarkup()
+            .AddNewRow()    
+            .AddButton("10", "list:form:size:10")
+            .AddButton("✅ 15", "list:form:size:15")
+            .AddButton("20", "list:form:size:20")
+            .AddNewRow()
+            .AddButton("По алфавиту", "list:form:orderBy:word")
+            .AddButton("✅ По дате создания", "list:form:orderBy:recordedAt")
+            .AddNewRow()
+            .AddButton("✅ По возрастанию", "list:form:toggleDir")
+            .AddNewRow()
+            .AddButton("Сформировать", "list:send");
 
-        var page = 1;
-        var pageSize = 20;
-        
-        var defPage = await definitionService.GetDefinitionsAsync(
-            message.From.Id,
-            pageSize,
-            page,
-            cancellationToken
-        );
-        
-        if (defPage.Items.Count == 0)
-        {
-            await client.SendMessage(
-                message.Chat, 
-                "Ничего не найдено", 
-                cancellationToken: cancellationToken);
-            return;
-        }
-        
-        var total = defPage.TotalCount;
-        var lastPage = (int)Math.Ceiling((double)total / pageSize);
-
-        InlineKeyboardMarkup? markup = null;
-        if (lastPage > 1)
-        {
-            markup = new InlineKeyboardMarkup();
-            if (page > 1)
-                markup.AddButton("‹", $"list:{message.From.Id}:{page - 1}:{pageSize}");
-            if (page < lastPage)
-                markup.AddButton("›", $"list:{message.From.Id}:{page + 1}:{pageSize}");
-        }
-
-        var sb = new StringBuilder();
-
-        sb.AppendLine($"Всего слов: {total}, стр. {page}/{lastPage}");
-        sb.AppendLine();
-        sb.AppendLine("| Слово | Записано | Последний результат | Следующий квиз |");
-        sb.AppendLine("| :---: | :---: | :---: | :---: |");
-
-        foreach (var item in defPage.Items)
-        {
-            sb.AppendLine($"| {item.Word} | {item.RecordedAt.ToShortDateString()} | {item.LastQuizResult.ToLabel()} | {item.NextQuizAt} |");
-        }
-
-        var input = new InputRichMessage
-        {
-            Markdown = sb.ToString()
-        };
-
-        await client.SendRichMessage(
+        await client.SendMessage(
             message.Chat,
-            input,
-            replyMarkup: markup,
+            text: """
+                  Выберите количество слов на странице, поле и направление сортировки.
+                  После окончания выбора нажмите кнопку "Сформировать"
+                  """,
+            replyMarkup: replyMarkup, 
             cancellationToken: cancellationToken);
     }
 }

@@ -13,6 +13,8 @@ public class DefinitionService(AppDbContext context)
         long telegramId, 
         int size = 20,
         int page = 1,
+        string orderBy = "id",
+        bool desc = false,
         CancellationToken cancellationToken = default)
     {
         page = Math.Max(1, page);
@@ -27,7 +29,7 @@ public class DefinitionService(AppDbContext context)
             user = new BotUser { TelegramId = telegramId };    
             context.BotUsers.Add(user);
             await context.SaveChangesAsync(cancellationToken);
-        }
+        }   
 
         var query = context.WordDefinitions
             .AsNoTracking()
@@ -35,9 +37,9 @@ public class DefinitionService(AppDbContext context)
         
         var total = await query.CountAsync(cancellationToken);
         
-        var wordDefs = await query
-            .OrderBy(w => w.RecordedAt)
-            .ThenBy(w => w.Id)
+        var orderedQuery = OrderBy(query, orderBy, desc);
+        
+        var wordDefs = await orderedQuery
             .Skip((page - 1) * size)
             .Take(size)
             .Select(w => new WordDefinitionInfo(
@@ -51,6 +53,27 @@ public class DefinitionService(AppDbContext context)
         return new WordDefinitionInfoPage(wordDefs, total, page, size);
     }
 
+    private static IQueryable<WordDefinition> OrderBy(
+        IQueryable<WordDefinition> query,
+        string orderBy,
+        bool desc)
+    {
+        return orderBy switch
+        {
+            "recordedAt" => desc
+                ? query.OrderByDescending(w => w.RecordedAt).ThenByDescending(w => w.Id)
+                : query.OrderBy(w => w.RecordedAt).ThenBy(w => w.Id),
+
+            "word" => desc
+                ? query.OrderByDescending(w => w.Word).ThenByDescending(w => w.Id)
+                : query.OrderBy(w => w.Word).ThenBy(w => w.Id),
+
+            _ => desc
+                ? query.OrderByDescending(w => w.Id)
+                : query.OrderBy(w => w.Id)
+        };
+    }
+    
     public async Task AddDefinitionAsync(
         long telegramId, 
         WordDefinitionInput wordDefinitionInput, 
